@@ -9,7 +9,7 @@ Wynncraft-specific camera utilities, inspired by the mod Nimble. Fixes weird thi
 - Switches back to your original perspective when dismounting
 - The third-person front view now requires holding Left Alt
 - Fixes third person view bugs during Wynncraft cutscenes and death animations
-- Optional free third person view: the camera orbits you freely and you run in the direction you move. Attacking or casting turns you towards the crosshair so spells go where you aim, the camera stops at walls, and you can scroll to zoom. Turn it on with the Third Person Mode setting
+- Optional free third person view: the camera orbits you freely and you run in the direction you move. Attacking or casting (including Wynntils spell macros) turns you towards the crosshair so spells go where you aim, the camera stops at walls, and you can scroll to zoom. Turn it on with the Third Person Mode setting
 - Vanilla's Toggle Perspective key (F5 by default) now just switches between first person and the behind view, skipping the front view
 - Configurable front view keybind
 

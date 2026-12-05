@@ -4,6 +4,7 @@
   "package": "com.jamino.nimblerewynnded.mixin",
   "compatibilityLevel": "JAVA_21",
   "client": [
+    "ClientCommonPacketListenerMixin",
     "ClientInputAccessor",
     "EntityMixin",
     "KeyMappingAccessor",

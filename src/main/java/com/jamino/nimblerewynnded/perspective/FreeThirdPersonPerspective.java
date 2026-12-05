@@ -14,7 +14,10 @@ import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.ClientInput;
 import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.ServerboundMovePlayerPacket;
+import net.minecraft.network.protocol.game.ServerboundSwingPacket;
+import net.minecraft.network.protocol.game.ServerboundUseItemPacket;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.projectile.ProjectileUtil;
@@ -79,6 +82,12 @@ public final class FreeThirdPersonPerspective implements PerspectiveBehavior {
     // The camera as last rendered, for aiming at the crosshair
     private Vec3 lastCameraPosition;
     private Vec3 lastCameraForward;
+    /**
+     * The rotation (x = yaw, y = pitch) that faces the crosshair, updated every frame on the client
+     * thread. Read by clicks sent from other threads, which must not raycast the world themselves.
+     */
+    private volatile Vec2 crosshairRotation;
+    private int crosshairRotationTick = -1;
 
     public FreeThirdPersonPerspective() {
         instance = this;
@@ -128,18 +137,82 @@ public final class FreeThirdPersonPerspective implements PerspectiveBehavior {
         if (!active() || player == null) return;
         if (!isPressed(minecraft.options.keyAttack) && !isPressed(minecraft.options.keyUse)) return;
 
-        instance.aimTicks = NimbleConfig.get().freeCameraAimTicks;
-        if (!instance.faceCrosshair(player)) return;
+        if (!instance.aimAndSendRotation(player)) return;
+        // Recompute what the player is looking at, so this tick's click targets the new direction
+        minecraft.gameRenderer.pick(1.0f);
+    }
+
+    /**
+     * Called for every packet the client sends to the server. Click packets that don't come from the
+     * attack/use keys, such as Wynntils' spell macros (which send swing and use-item packets directly,
+     * from their own thread), turn the player to face the crosshair first, so macro-cast spells also
+     * go where the camera aims.
+     *
+     * @return the packet to send instead: a use-item packet carries the player's rotation, so it is
+     *     rebuilt with the new one; any other packet is returned unchanged
+     */
+    public static Packet<?> beforePacketSent(Packet<?> packet) {
+        if (!(packet instanceof ServerboundSwingPacket) && !(packet instanceof ServerboundUseItemPacket)) {
+            return packet;
+        }
+        Minecraft minecraft = Minecraft.getInstance();
+        LocalPlayer player = minecraft.player;
+        if (!active() || player == null) return packet;
+
+        float aimYaw;
+        float aimPitch;
+        if (minecraft.isSameThread()) {
+            if (!instance.aimAndSendRotation(player)) return packet;
+            aimYaw = player.getYRot();
+            aimPitch = player.getXRot();
+        } else {
+            // Sent from another thread (Wynntils' spell caster): use the aim worked out on the client thread,
+            // tell the server now, and turn the player on the client thread
+            Vec2 aim = instance.crosshairRotation;
+            if (aim == null) return packet;
+            aimYaw = aim.x;
+            aimPitch = aim.y;
+            player.connection.send(new ServerboundMovePlayerPacket.Rot(
+                    aimYaw, aimPitch, player.onGround(), player.horizontalCollision));
+            minecraft.execute(() -> instance.applyAim(player, aim.x, aim.y));
+        }
+
+        if (packet instanceof ServerboundUseItemPacket use
+                && (use.getYRot() != aimYaw || use.getXRot() != aimPitch)) {
+            return new ServerboundUseItemPacket(use.getHand(), use.getSequence(), aimYaw, aimPitch);
+        }
+        return packet;
+    }
+
+    /** Client thread: turns the player to a rotation the server has already been sent. */
+    private void applyAim(LocalPlayer player, float aimYaw, float aimPitch) {
+        if (!active() || Minecraft.getInstance().player != player) return;
+        aimTicks = NimbleConfig.get().freeCameraAimTicks;
+        setRotation(player, aimYaw, aimPitch);
+        LocalPlayerAccessor accessor = (LocalPlayerAccessor) player;
+        accessor.setYRotLast(aimYaw);
+        accessor.setXRotLast(aimPitch);
+    }
+
+    /**
+     * Turns the player to face the crosshair, keeps them facing it for the aim time, and tells the
+     * server the new rotation right away, because the regular rotation update is only sent later in the tick.
+     *
+     * @return false if the camera hasn't been rendered yet
+     */
+    private boolean aimAndSendRotation(LocalPlayer player) {
+        aimTicks = NimbleConfig.get().freeCameraAimTicks;
+        if (!faceCrosshair(player)) return false;
 
         LocalPlayerAccessor accessor = (LocalPlayerAccessor) player;
         if (player.getYRot() != accessor.getYRotLast() || player.getXRot() != accessor.getXRotLast()) {
-            player.connection.send(new ServerboundMovePlayerPacket.Rot(
-                    player.getYRot(), player.getXRot(), player.onGround(), player.horizontalCollision));
+            // Set first: this send passes through beforePacketSent, which ignores rotation packets anyway
             accessor.setYRotLast(player.getYRot());
             accessor.setXRotLast(player.getXRot());
+            player.connection.send(new ServerboundMovePlayerPacket.Rot(
+                    player.getYRot(), player.getXRot(), player.onGround(), player.horizontalCollision));
         }
-        // Recompute what the player is looking at, so this tick's click targets the new direction
-        minecraft.gameRenderer.pick(1.0f);
+        return true;
     }
 
     private static boolean isPressed(KeyMapping key) {
@@ -190,16 +263,32 @@ public final class FreeThirdPersonPerspective implements PerspectiveBehavior {
      * @return false if the camera hasn't been rendered yet
      */
     private boolean faceCrosshair(LocalPlayer player) {
-        if (lastCameraPosition == null) return false;
-        Vec3 eye = player.getEyePosition();
-        Vec3 target = findCrosshairTarget(player, eye);
-        Vec3 dir = target.subtract(eye);
-        if (dir.lengthSqr() < 1.0e-6) return false;
-
-        player.setYRot((float) Math.toDegrees(Math.atan2(-dir.x, dir.z)));
-        player.setXRot(Mth.clamp((float) -Math.toDegrees(Math.atan2(dir.y, dir.horizontalDistance())), -90f, 90f));
-        player.setYHeadRot(player.getYRot());
+        Vec2 aim = computeCrosshairRotation(player);
+        if (aim == null) return false;
+        crosshairRotation = aim;
+        setRotation(player, aim.x, aim.y);
         return true;
+    }
+
+    private static void setRotation(LocalPlayer player, float yRot, float xRot) {
+        player.setYRot(yRot);
+        player.setXRot(xRot);
+        player.setYHeadRot(yRot);
+    }
+
+    /**
+     * The rotation (x = yaw, y = pitch) that makes the player face whatever is under the crosshair.
+     *
+     * @return null if the camera hasn't been rendered yet
+     */
+    private Vec2 computeCrosshairRotation(LocalPlayer player) {
+        if (lastCameraPosition == null) return null;
+        Vec3 eye = player.getEyePosition();
+        Vec3 dir = findCrosshairTarget(player, eye).subtract(eye);
+        if (dir.lengthSqr() < 1.0e-6) return null;
+        float yRot = (float) Math.toDegrees(Math.atan2(-dir.x, dir.z));
+        float xRot = Mth.clamp((float) -Math.toDegrees(Math.atan2(dir.y, dir.horizontalDistance())), -90f, 90f);
+        return new Vec2(yRot, xRot);
     }
 
     /** Casts a ray from the camera through the crosshair and returns the first block or entity it hits. */
@@ -265,6 +354,20 @@ public final class FreeThirdPersonPerspective implements PerspectiveBehavior {
         lastCameraPosition = new Vec3(state.position().x(), state.position().y(), state.position().z());
         Vector3f forward = PerspectiveMath.getForward(state.rotation(), new Vector3f());
         lastCameraForward = new Vec3(forward.x, forward.y, forward.z).normalize();
+
+        // Keep the crosshair aim current for clicks sent from other threads (once per tick is enough)
+        LocalPlayer player = Minecraft.getInstance().player;
+        if (player != null && player.tickCount != crosshairRotationTick) {
+            crosshairRotationTick = player.tickCount;
+            Vec2 aim = computeCrosshairRotation(player);
+            if (aim != null) crosshairRotation = aim;
+        }
+    }
+
+    @Override
+    public void onDeactivate() {
+        crosshairRotation = null;
+        crosshairRotationTick = -1;
     }
 
     /** How far the camera can go from the eyes before hitting a block, like vanilla's third person. */
