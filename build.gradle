@@ -41,6 +41,10 @@ dependencies {
 	// Perspective API (https://modrinth.com/mod/perspective-api)
 	modImplementation "maven.modrinth:LIqveQm1:${project.perspective_api_version}"
 
+	// Optional: settings screen when Mod Menu and Cloth Config are installed
+	modCompileOnly "maven.modrinth:modmenu:${project.modmenu_version}"
+	modCompileOnly "maven.modrinth:cloth-config:${project.cloth_config_version}"
+
 }
 
 processResources {

@@ -18,6 +18,9 @@
 	"entrypoints": {
 		"client": [
 			"com.jamino.nimblerewynnded.NimbleRewynnded"
+		],
+		"modmenu": [
+			"com.jamino.nimblerewynnded.config.ModMenuIntegration"
 		]
 	},
 	"mixins": [
@@ -29,6 +32,10 @@
 		"java": ">=21",
 		"fabric-api": "*",
 		"perspective_api": ">=1.5.0-beta"
+	},
+	"suggests": {
+		"modmenu": "*",
+		"cloth-config": "*"
 	},
 	"custom": {
 		"modmenu": {

@@ -9,9 +9,9 @@ Wynncraft-specific camera utilities, inspired by the mod Nimble. Fixes weird thi
 - Switches back to your original perspective when dismounting
 - The third-person front view now requires holding Left Alt
 - Fixes third person view bugs during Wynncraft cutscenes and death animations
-- New free third person view: the camera orbits you freely, and you run in the direction you move. Toggle it with its own keybind (unbound by default, set it in the keybinds menu), scroll to zoom
+- Optional free third person view: the camera orbits you freely and you run in the direction you move. Attacking or casting turns you towards the crosshair so spells go where you aim, the camera stops at walls, and you can scroll to zoom. Turn it on with the Third Person Mode setting
 - Vanilla's Toggle Perspective key (F5 by default) now just switches between first person and the behind view, skipping the front view
-- Configurable keybinds for front view and free third person
+- Configurable front view keybind
 
 ## Installation
 1. Make sure you have Fabric Loader, Fabric API and [Perspective API](https://modrinth.com/mod/perspective-api) installed
@@ -25,7 +25,12 @@ Wynncraft-specific camera utilities, inspired by the mod Nimble. Fixes weird thi
 - Suggest features on the GitHub issues page!
 
 ## Configuration
-Toggling perspective uses vanilla's normal "Toggle Perspective" keybind, so rebind it there if you want a different key. The front view and free third person keys are in this mod's own section of the keybinds menu.
+Toggling perspective uses vanilla's normal "Toggle Perspective" keybind, so rebind it there if you want a different key. The front view key is in this mod's own section of the keybinds menu.
+
+Settings are saved in `config/nimblerewynnded.json`. If you have [Mod Menu](https://modrinth.com/mod/modmenu) and [Cloth Config](https://modrinth.com/mod/cloth-config) installed you can change them in game; neither is required.
+
+- **Third Person Mode**: `VANILLA` (default) or `FREE`. Picks which camera the Toggle Perspective key switches to. Vanilla third person is always used while riding.
+- **Free third person**: starting distance, scroll to zoom, turn speed, and how long you keep facing the crosshair after attacking.
 
 Camera switching goes through Perspective API, so it plays nicely with other camera mods. Nimble adds its own "Nimble Toggle" switcher there and selects it the first time you launch; you can pick a different switcher in Perspective API's settings at any time.
 

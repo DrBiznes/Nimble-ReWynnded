@@ -40,6 +40,11 @@ public class NimbleSwitcher implements PerspectiveSwitcherBehavior {
                 && PerspectiveAPI.getSwitcherManager().getSelectedSwitcher() == instance;
     }
 
+    /** The perspective the toggle has selected, or null before the switcher is created. */
+    public static String selectedPerspective() {
+        return instance != null ? instance.selected : null;
+    }
+
     /**
      * Selects the next perspective.
      *

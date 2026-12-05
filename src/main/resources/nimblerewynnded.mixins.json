@@ -6,6 +6,8 @@
   "client": [
     "ClientInputAccessor",
     "EntityMixin",
+    "KeyMappingAccessor",
+    "LocalPlayerAccessor",
     "LocalPlayerMixin",
     "MinecraftMixin",
     "MouseHandlerMixin"
