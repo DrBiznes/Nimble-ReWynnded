@@ -208,6 +208,8 @@ Each step builds and can be tested in-game by itself.
    - *Test:* the Nest of the Grootslangs tunnels, standing in a corner, the right shoulder against a wall.
 7. **Swap Shoulder key** (unbound), sliding smoothly between sides, with the choice saved.
 8. **Aim polish**: minimum aim distance, and checking parallax at close range.
+   - Done: blocks (or air) under the crosshair are aimed at no closer than 2 blocks along the crosshair ray; mobs no closer than 1 block, so melee on an adjacent mob still aims at it.
+   - Reported in testing, not yet explained: spells land slightly below the crosshair.
    - *Test:* melee against a mob right next to you, aiming past a block edge.
 9. **Optional position smoothing** (`actionSmoothingMs`), applied before collision.
 10. *(Later, optional)* Hide or fade the player model when the camera is closer than ~1 block.

@@ -35,6 +35,19 @@ public final class CrosshairAim {
     public static final String TRAIT = NimbleRewynnded.MOD_ID + ":crosshair_aim";
 
     private static final double AIM_RANGE = 64;
+    /**
+     * The closest a block (or empty air) under the crosshair is aimed at, in blocks along the crosshair ray.
+     * The camera is beside the player, so for a point right next to them the direction from their eyes swings
+     * wildly as the crosshair moves (pressed against a wall, sweeping past a block edge). Aiming a bit further
+     * along the same line keeps it steady: with a 0.75 block shoulder offset it's at most about 20° off the
+     * camera's direction.
+     */
+    private static final double MIN_BLOCK_AIM_DEPTH = 2.0;
+    /**
+     * The closest a mob under the crosshair is aimed at. Lower than for blocks, so a mob right next to the
+     * player is still aimed at directly and melee hits it.
+     */
+    private static final double MIN_ENTITY_AIM_DEPTH = 1.0;
 
     // The camera as last rendered (client thread only)
     private static Vec3 lastCameraPosition;
@@ -280,7 +293,10 @@ public final class CrosshairAim {
         return cameraPosition.add(cameraForward.scale(skip));
     }
 
-    /** Casts the crosshair ray from {@code start} and returns the first block or entity it hits. */
+    /**
+     * Casts the crosshair ray from {@code start} and returns the point to aim at: the first block or entity
+     * it hits, but never closer than a minimum distance along the ray (see {@link #MIN_BLOCK_AIM_DEPTH}).
+     */
     private static Vec3 findCrosshairTarget(LocalPlayer player, Vec3 start, Vec3 cameraForward) {
         Vec3 end = start.add(cameraForward.scale(AIM_RANGE));
 
@@ -294,6 +310,15 @@ public final class CrosshairAim {
                 new AABB(start, end).inflate(1.0),
                 entity -> entity != player && !entity.isSpectator() && entity.isPickable(),
                 start.distanceToSqr(end));
-        return entityHit != null ? entityHit.getLocation() : end;
+        if (entityHit != null) {
+            return atLeast(start, cameraForward, entityHit.getLocation(), MIN_ENTITY_AIM_DEPTH);
+        }
+        return atLeast(start, cameraForward, end, MIN_BLOCK_AIM_DEPTH);
+    }
+
+    /** {@code point}, or the point {@code minDepth} along the ray if {@code point} is closer than that. */
+    private static Vec3 atLeast(Vec3 start, Vec3 direction, Vec3 point, double minDepth) {
+        double depth = point.subtract(start).dot(direction);
+        return depth >= minDepth ? point : start.add(direction.scale(minDepth));
     }
 }
