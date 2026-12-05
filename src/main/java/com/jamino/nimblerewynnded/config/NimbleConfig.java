@@ -39,6 +39,7 @@ public final class NimbleConfig {
     public static final double MAX_SHOULDER_OFFSET = 1.5;
     public static final double MIN_HEIGHT_OFFSET = -0.5;
     public static final double MAX_HEIGHT_OFFSET = 1.0;
+    public static final int MAX_VERTICAL_SMOOTHING_MS = 200;
 
     /** Which side of the player the action camera sits on. */
     public enum Shoulder {
@@ -74,6 +75,11 @@ public final class NimbleConfig {
     public double actionShoulderOffset = 0.75;
     /** Action camera: how far above eye level the camera sits, in blocks (negative is below). */
     public double actionHeightOffset = 0.2;
+    /**
+     * Action camera: how softly the camera follows the player up and down (jumps, landings, steps), as the
+     * time in milliseconds to close half the gap. 0 = off, the camera height follows the player exactly.
+     */
+    public int actionVerticalSmoothingMs = 0;
     /** Action camera: draw the crosshair. */
     public boolean actionShowCrosshair = true;
     /** Action camera: don't draw the player while a wall has pushed the camera into their head. */
@@ -133,6 +139,7 @@ public final class NimbleConfig {
         actionShoulderOffset = Mth.clamp(actionShoulderOffset, 0, MAX_SHOULDER_OFFSET);
         if (!Double.isFinite(actionHeightOffset)) actionHeightOffset = 0.2;
         actionHeightOffset = Mth.clamp(actionHeightOffset, MIN_HEIGHT_OFFSET, MAX_HEIGHT_OFFSET);
+        actionVerticalSmoothingMs = Mth.clamp(actionVerticalSmoothingMs, 0, MAX_VERTICAL_SMOOTHING_MS);
         if (!Float.isFinite(actionCombatSeconds)) actionCombatSeconds = 5f;
         actionCombatSeconds = Mth.clamp(actionCombatSeconds, MIN_COMBAT_SECONDS, MAX_COMBAT_SECONDS);
         if (!Float.isFinite(actionTurnSpeed)) actionTurnSpeed = 30f;

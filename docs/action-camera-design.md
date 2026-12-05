@@ -211,7 +211,7 @@ Each step builds and can be tested in-game by itself.
    - Done: blocks (or air) under the crosshair are aimed at no closer than 2 blocks along the crosshair ray; mobs no closer than 1 block, so melee on an adjacent mob still aims at it.
    - Reported in testing, not yet explained: spells land slightly below the crosshair.
    - *Test:* melee against a mob right next to you, aiming past a block edge.
-9. **Optional position smoothing** (`actionSmoothingMs`), applied before collision.
+9. **Vertical smoothing** (done, off by default): `actionVerticalSmoothingMs` (0–200 ms half-life). Only the camera's height eases after the eyes, at most 1 block behind, snapping after jumps over 3 blocks (teleports); the pivot never goes into a floor or ceiling. Side-to-side movement and rotation are never smoothed.
 10. **Hide the player when the camera is close** (done). The player model isn't drawn while the camera is within 0.8 blocks of the eyes, shown again past 1.0 (`actionHidePlayerWhenClose`, on). A true fade was skipped: on 1.21.11 Shoulder Surfing needs about eight rendering mixins for it.
 
 ---

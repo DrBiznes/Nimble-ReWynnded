@@ -60,6 +60,10 @@ public final class ActionThirdPersonPerspective implements PerspectiveBehavior, 
     private static final double HIDE_PLAYER_DISTANCE = 0.8;
     /** ...and show them again once it is farther than this, so they don't flicker near the limit. */
     private static final double SHOW_PLAYER_DISTANCE = 1.0;
+    /** With vertical smoothing, the camera never trails the eyes by more than this many blocks (e.g. while falling)... */
+    private static final double MAX_VERTICAL_LAG = 1.0;
+    /** ...and jumps straight to them after a bigger sudden move, such as a teleport. */
+    private static final double VERTICAL_SNAP_DISTANCE = 3.0;
 
     private static volatile boolean available = true;
     /** Whether the camera is currently too close to the player to draw them. */
@@ -74,6 +78,8 @@ public final class ActionThirdPersonPerspective implements PerspectiveBehavior, 
     private double side;
     /** The camera's distance from the eyes after collision, eased back out after walls. NaN = not set yet. */
     private double smoothedDistance = Double.NaN;
+    /** The height the camera follows with vertical smoothing; NaN = not set yet. */
+    private double smoothedEyeY = Double.NaN;
     private long lastFrameNanos;
 
     /** Ticks of combat left: while above 0 the player faces the crosshair. */
@@ -173,6 +179,7 @@ public final class ActionThirdPersonPerspective implements PerspectiveBehavior, 
             yaw = entity.getYRot();
             side = targetSide;
             smoothedDistance = Double.NaN;
+            smoothedEyeY = Double.NaN;
             combatTicks = 0;
             frameMs = 0;
             needInit = false;
@@ -192,9 +199,12 @@ public final class ActionThirdPersonPerspective implements PerspectiveBehavior, 
         double length = offset.length();
         Vec3 direction = offset.scale(1 / length);
 
+        // The point the camera hangs from: the eyes, but with vertical smoothing it follows them up and down softly
+        Vec3 pivot = smoothedPivot(entity, eye, frameMs, config.actionVerticalSmoothingMs);
+
         // Like Shoulder Surfing: one check along the whole offset, so walls beside the player pull the
         // camera in too. Move in at once when blocked and ease back out, so the view doesn't jitter.
-        double clear = CameraCollision.clearDistance(entity.level(), entity, eye, direction, length);
+        double clear = CameraCollision.clearDistance(entity.level(), entity, pivot, direction, length);
         if (Double.isNaN(smoothedDistance) || clear < smoothedDistance) {
             smoothedDistance = clear;
         } else {
@@ -207,7 +217,7 @@ public final class ActionThirdPersonPerspective implements PerspectiveBehavior, 
             cameraTooClose = false;
         }
 
-        Vec3 position = eye.add(direction.scale(smoothedDistance));
+        Vec3 position = pivot.add(direction.scale(smoothedDistance));
         state.position().set(position.x, position.y, position.z);
         state.rotation().set(rotation);
         // The FOV is left as vanilla computed it, so the player's FOV setting and effects apply
@@ -233,6 +243,27 @@ public final class ActionThirdPersonPerspective implements PerspectiveBehavior, 
     public void onDeactivate() {
         cameraTooClose = false;
         CrosshairAim.reset();
+    }
+
+    /**
+     * The point the camera hangs from. Without vertical smoothing that's the eyes. With it, its height eases
+     * towards the eyes' height, so jumps, landings and steps look less bouncy; side to side it always follows
+     * the eyes exactly, so strafing and movement spells stay snappy.
+     */
+    private Vec3 smoothedPivot(Entity entity, Vec3 eye, double frameMs, int halfLifeMs) {
+        if (halfLifeMs <= 0 || Double.isNaN(smoothedEyeY) || Math.abs(eye.y - smoothedEyeY) > VERTICAL_SNAP_DISTANCE) {
+            smoothedEyeY = eye.y;
+            return eye;
+        }
+        smoothedEyeY += (eye.y - smoothedEyeY) * smoothing(frameMs, halfLifeMs);
+        smoothedEyeY = Mth.clamp(smoothedEyeY, eye.y - MAX_VERTICAL_LAG, eye.y + MAX_VERTICAL_LAG);
+
+        // Don't hang the camera from inside a floor or ceiling (e.g. right after dropping through a gap)
+        double dy = smoothedEyeY - eye.y;
+        if (Math.abs(dy) < 1.0e-4) return eye;
+        Vec3 vertical = new Vec3(0, Math.signum(dy), 0);
+        double clear = CameraCollision.clearDistance(entity.level(), entity, eye, vertical, Math.abs(dy));
+        return eye.add(vertical.scale(clear));
     }
 
     /** The fraction of the remaining way to move this frame, for an ease that halves the gap every halfLife ms. */

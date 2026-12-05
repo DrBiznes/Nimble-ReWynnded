@@ -101,6 +101,16 @@ final class ClothConfigScreen {
                 .setTooltip(Component.translatable(KEY + "actionHeightOffset.tooltip"))
                 .setSaveConsumer(value -> config.actionHeightOffset = value)
                 .build());
+        action.addEntry(entries.startIntSlider(
+                        Component.translatable(KEY + "actionVerticalSmoothingMs"), config.actionVerticalSmoothingMs,
+                        0, NimbleConfig.MAX_VERTICAL_SMOOTHING_MS)
+                .setDefaultValue(defaults.actionVerticalSmoothingMs)
+                .setTextGetter(ms -> ms == 0
+                        ? Component.translatable(KEY + "actionVerticalSmoothingMs.off")
+                        : Component.translatable(KEY + "actionVerticalSmoothingMs.value", ms))
+                .setTooltip(Component.translatable(KEY + "actionVerticalSmoothingMs.tooltip"))
+                .setSaveConsumer(value -> config.actionVerticalSmoothingMs = value)
+                .build());
         action.addEntry(entries.startBooleanToggle(
                         Component.translatable(KEY + "actionShowCrosshair"), config.actionShowCrosshair)
                 .setDefaultValue(defaults.actionShowCrosshair)
