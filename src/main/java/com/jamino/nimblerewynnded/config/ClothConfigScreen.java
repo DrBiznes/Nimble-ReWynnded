@@ -77,6 +77,58 @@ final class ClothConfigScreen {
                 .setTooltip(Component.translatable(KEY + "actionDistance.tooltip"))
                 .setSaveConsumer(value -> config.actionDistance = value)
                 .build());
+        action.addEntry(entries.startEnumSelector(
+                        Component.translatable(KEY + "actionShoulder"), NimbleConfig.Shoulder.class, config.actionShoulder)
+                .setDefaultValue(defaults.actionShoulder)
+                .setEnumNameProvider(shoulder -> Component.translatable(
+                        KEY + "actionShoulder." + shoulder.name().toLowerCase(Locale.ROOT)))
+                .setTooltip(Component.translatable(KEY + "actionShoulder.tooltip"))
+                .setSaveConsumer(value -> config.actionShoulder = value)
+                .build());
+        action.addEntry(entries.startDoubleField(
+                        Component.translatable(KEY + "actionShoulderOffset"), config.actionShoulderOffset)
+                .setDefaultValue(defaults.actionShoulderOffset)
+                .setMin(0)
+                .setMax(NimbleConfig.MAX_SHOULDER_OFFSET)
+                .setTooltip(Component.translatable(KEY + "actionShoulderOffset.tooltip"))
+                .setSaveConsumer(value -> config.actionShoulderOffset = value)
+                .build());
+        action.addEntry(entries.startDoubleField(
+                        Component.translatable(KEY + "actionHeightOffset"), config.actionHeightOffset)
+                .setDefaultValue(defaults.actionHeightOffset)
+                .setMin(NimbleConfig.MIN_HEIGHT_OFFSET)
+                .setMax(NimbleConfig.MAX_HEIGHT_OFFSET)
+                .setTooltip(Component.translatable(KEY + "actionHeightOffset.tooltip"))
+                .setSaveConsumer(value -> config.actionHeightOffset = value)
+                .build());
+        action.addEntry(entries.startBooleanToggle(
+                        Component.translatable(KEY + "actionShowCrosshair"), config.actionShowCrosshair)
+                .setDefaultValue(defaults.actionShowCrosshair)
+                .setTooltip(Component.translatable(KEY + "actionShowCrosshair.tooltip"))
+                .setSaveConsumer(value -> config.actionShowCrosshair = value)
+                .build());
+        action.addEntry(entries.startBooleanToggle(
+                        Component.translatable(KEY + "actionRelaxedExploring"), config.actionRelaxedExploring)
+                .setDefaultValue(defaults.actionRelaxedExploring)
+                .setTooltip(Component.translatable(KEY + "actionRelaxedExploring.tooltip"))
+                .setSaveConsumer(value -> config.actionRelaxedExploring = value)
+                .build());
+        action.addEntry(entries.startFloatField(
+                        Component.translatable(KEY + "actionCombatSeconds"), config.actionCombatSeconds)
+                .setDefaultValue(defaults.actionCombatSeconds)
+                .setMin(NimbleConfig.MIN_COMBAT_SECONDS)
+                .setMax(NimbleConfig.MAX_COMBAT_SECONDS)
+                .setTooltip(Component.translatable(KEY + "actionCombatSeconds.tooltip"))
+                .setSaveConsumer(value -> config.actionCombatSeconds = value)
+                .build());
+        action.addEntry(entries.startFloatField(
+                        Component.translatable(KEY + "actionTurnSpeed"), config.actionTurnSpeed)
+                .setDefaultValue(defaults.actionTurnSpeed)
+                .setMin(NimbleConfig.MIN_TURN_SPEED)
+                .setMax(NimbleConfig.MAX_TURN_SPEED)
+                .setTooltip(Component.translatable(KEY + "actionTurnSpeed.tooltip"))
+                .setSaveConsumer(value -> config.actionTurnSpeed = value)
+                .build());
 
         return builder.build();
     }

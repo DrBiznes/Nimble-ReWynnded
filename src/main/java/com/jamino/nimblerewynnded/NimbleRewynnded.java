@@ -43,6 +43,7 @@ public class NimbleRewynnded implements ClientModInitializer {
     private static NimbleRewynnded instance;
 
     private KeyMapping frontViewKey;
+    private KeyMapping swapShoulderKey;
 
     // Updated on client ticks, read by the override suppliers on render frames
     private boolean ridingThirdPerson;
@@ -62,6 +63,13 @@ public class NimbleRewynnded implements ClientModInitializer {
                 "key.nimblerewynnded.frontview",
                 InputConstants.Type.KEYSYM,
                 GLFW.GLFW_KEY_LEFT_ALT,
+                category
+        ));
+        // Unbound by default
+        swapShoulderKey = KeyBindingHelper.registerKeyBinding(new KeyMapping(
+                "key.nimblerewynnded.swapshoulder",
+                InputConstants.Type.KEYSYM,
+                InputConstants.UNKNOWN.getValue(),
                 category
         ));
 
@@ -102,10 +110,25 @@ public class NimbleRewynnded implements ClientModInitializer {
         FreeThirdPersonPerspective.setAvailable(!riding);
         ActionThirdPersonPerspective.setAvailable(!riding);
         frontViewHeld = frontViewKey.isDown();
+        while (swapShoulderKey.consumeClick()) {
+            // Only while the action camera is showing, so a stray press elsewhere changes nothing
+            if (PerspectiveAPI.isCurrent(ActionThirdPersonPerspective.ID)) {
+                swapShoulder();
+            }
+        }
         // Wynncraft-specific cutscene handling
         // Wynncraft puts the player in spectator mode for cutscenes
         inCutscene = client.gameMode.getPlayerMode() == GameType.SPECTATOR;
         handleRidingPerspective(client);
+    }
+
+    /** Moves the action camera to the other shoulder and saves the choice. The camera slides across. */
+    private static void swapShoulder() {
+        NimbleConfig config = NimbleConfig.get();
+        config.actionShoulder = config.actionShoulder == NimbleConfig.Shoulder.RIGHT
+                ? NimbleConfig.Shoulder.LEFT
+                : NimbleConfig.Shoulder.RIGHT;
+        NimbleConfig.save();
     }
 
     /**

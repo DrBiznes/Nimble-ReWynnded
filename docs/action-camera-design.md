@@ -204,7 +204,7 @@ Each step builds and can be tested in-game by itself.
    - *Test:* the crosshair appears in Action only; F1 hides it; Wynntils hides it in cutscenes; the powder bar isn't crowded under it.
 5. **Combat, then relax** (default on). Combat lasts `actionCombatSeconds` after your last click, then you face the way you walk, reusing Free mode's movement turning.
    - *Test:* the first click after exploring snaps to the crosshair, by hand and by Wynntils macro.
-6. **Shoulder offset and two-stage collision**: eyes → shoulder, then shoulder → back. Snap in, ease out.
+6. **Shoulder offset and collision.** Done like Shoulder Surfing: one 8-ray check from the eyes along the whole back/side/up offset, so a wall beside you pulls the camera in too. It snaps in and eases out (100 ms half-life). This replaced the planned two-stage check. Steps 4–7 are implemented; the collision recovery time is a constant, not a setting.
    - *Test:* the Nest of the Grootslangs tunnels, standing in a corner, the right shoulder against a wall.
 7. **Swap Shoulder key** (unbound), sliding smoothly between sides, with the choice saved.
 8. **Aim polish**: minimum aim distance, and checking parallax at close range.

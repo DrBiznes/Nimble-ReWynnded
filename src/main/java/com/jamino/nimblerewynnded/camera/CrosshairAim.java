@@ -46,6 +46,18 @@ public final class CrosshairAim {
     private static volatile Vec2 crosshairRotation;
     private static int crosshairRotationTick = -1;
 
+    /**
+     * How quickly the smoothed aim distance follows the real one: half the way every this many milliseconds.
+     * With the camera beside the player, the angle from the eyes to the crosshair target depends on how far
+     * away the target is, so sweeping across near and far things would make the head snap without this.
+     */
+    private static final double AIM_DEPTH_HALFLIFE_MS = 50;
+    /** If smooth facing hasn't run for this long, the next call starts from the real aim distance. */
+    private static final long SMOOTH_RESTART_NANOS = 200_000_000L;
+    /** Natural log of the smoothed aim distance (smoothing in log space treats 2→4 blocks like 32→64). */
+    private static double smoothedLogDepth = Double.NaN;
+    private static long lastSmoothNanos;
+
     private CrosshairAim() {
     }
 
@@ -72,6 +84,45 @@ public final class CrosshairAim {
         lastCameraForward = null;
         crosshairRotation = null;
         crosshairRotationTick = -1;
+        smoothedLogDepth = Double.NaN;
+    }
+
+    /**
+     * Turns the player towards the crosshair smoothly; call every frame (client thread), after
+     * {@link #onCameraResolved}. Turns the way vanilla mouse turning does, also moving the previous-tick
+     * rotation, so the player model follows the camera without lagging or stepping 20 times a second.
+     * The aim distance is eased, so the head doesn't snap when the crosshair sweeps from near to far things.
+     * Clicks still aim at the exact crosshair target (see {@link #beforeHandleKeybinds}).
+     */
+    public static void faceCrosshairSmoothly(LocalPlayer player, float partialTick) {
+        Vec3 cameraPosition = lastCameraPosition;
+        Vec3 cameraForward = lastCameraForward;
+        if (cameraPosition == null || cameraForward == null) return;
+        Vec3 eye = player.getEyePosition(partialTick);
+        Vec3 start = rayStart(eye, cameraPosition, cameraForward);
+        Vec3 target = findCrosshairTarget(player, start, cameraForward);
+        double logDepth = Math.log(Math.max(0.5, start.distanceTo(target)));
+
+        long now = System.nanoTime();
+        if (Double.isNaN(smoothedLogDepth) || now - lastSmoothNanos > SMOOTH_RESTART_NANOS) {
+            smoothedLogDepth = logDepth;
+        } else {
+            double frameMs = (now - lastSmoothNanos) / 1.0e6;
+            smoothedLogDepth += (logDepth - smoothedLogDepth) * (1 - Math.pow(0.5, frameMs / AIM_DEPTH_HALFLIFE_MS));
+        }
+        lastSmoothNanos = now;
+
+        Vec2 aim = rotationTowards(eye, start.add(cameraForward.scale(Math.exp(smoothedLogDepth))));
+        if (aim == null) return;
+        // Like Entity#turn: move the previous rotations by the same amount, so this frame already shows it
+        float dYaw = Mth.wrapDegrees(aim.x - player.getYRot());
+        float dPitch = aim.y - player.getXRot();
+        player.setYRot(player.getYRot() + dYaw);
+        player.yRotO += dYaw;
+        player.setXRot(player.getXRot() + dPitch);
+        player.xRotO += dPitch;
+        player.setYHeadRot(player.getYHeadRot() + dYaw);
+        player.yHeadRotO += dYaw;
     }
 
     /**
@@ -190,9 +241,12 @@ public final class CrosshairAim {
     }
 
     private static void setRotation(LocalPlayer player, float yRot, float xRot) {
-        player.setYRot(yRot);
+        // Keep the yaw continuous (e.g. 190° rather than -170°), like vanilla mouse turning does,
+        // so nothing that interpolates the rotation sees a sudden full turn
+        float continuousYRot = player.getYRot() + Mth.wrapDegrees(yRot - player.getYRot());
+        player.setYRot(continuousYRot);
         player.setXRot(xRot);
-        player.setYHeadRot(yRot);
+        player.setYHeadRot(continuousYRot);
     }
 
     /**
@@ -205,18 +259,29 @@ public final class CrosshairAim {
         Vec3 cameraForward = lastCameraForward;
         if (cameraPosition == null || cameraForward == null) return null;
         Vec3 eye = player.getEyePosition();
-        Vec3 dir = findCrosshairTarget(player, eye, cameraPosition, cameraForward).subtract(eye);
+        return rotationTowards(eye, findCrosshairTarget(player, rayStart(eye, cameraPosition, cameraForward), cameraForward));
+    }
+
+    /** The rotation (x = yaw, y = pitch) that looks from {@code eye} at {@code target}, or null if they're the same point. */
+    private static Vec2 rotationTowards(Vec3 eye, Vec3 target) {
+        Vec3 dir = target.subtract(eye);
         if (dir.lengthSqr() < 1.0e-6) return null;
         float yRot = (float) Math.toDegrees(Math.atan2(-dir.x, dir.z));
         float xRot = Mth.clamp((float) -Math.toDegrees(Math.atan2(dir.y, dir.horizontalDistance())), -90f, 90f);
         return new Vec2(yRot, xRot);
     }
 
-    /** Casts a ray from the camera through the crosshair and returns the first block or entity it hits. */
-    private static Vec3 findCrosshairTarget(LocalPlayer player, Vec3 eye, Vec3 cameraPosition, Vec3 cameraForward) {
-        // Start the ray level with the player, so blocks and mobs between the camera and the player are ignored
+    /**
+     * Where the crosshair ray starts: on the camera's line of sight, level with the player, so blocks and
+     * mobs between the camera and the player are ignored.
+     */
+    private static Vec3 rayStart(Vec3 eye, Vec3 cameraPosition, Vec3 cameraForward) {
         double skip = Math.max(0, eye.subtract(cameraPosition).dot(cameraForward));
-        Vec3 start = cameraPosition.add(cameraForward.scale(skip));
+        return cameraPosition.add(cameraForward.scale(skip));
+    }
+
+    /** Casts the crosshair ray from {@code start} and returns the first block or entity it hits. */
+    private static Vec3 findCrosshairTarget(LocalPlayer player, Vec3 start, Vec3 cameraForward) {
         Vec3 end = start.add(cameraForward.scale(AIM_RANGE));
 
         HitResult blockHit = player.level().clip(

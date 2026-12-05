@@ -34,6 +34,17 @@ public final class NimbleConfig {
     public static final float MAX_TURN_SPEED = 180f;
     public static final int MIN_AIM_TICKS = 0;
     public static final int MAX_AIM_TICKS = 100;
+    public static final float MIN_COMBAT_SECONDS = 0.5f;
+    public static final float MAX_COMBAT_SECONDS = 30f;
+    public static final double MAX_SHOULDER_OFFSET = 1.5;
+    public static final double MIN_HEIGHT_OFFSET = -0.5;
+    public static final double MAX_HEIGHT_OFFSET = 1.0;
+
+    /** Which side of the player the action camera sits on. */
+    public enum Shoulder {
+        LEFT,
+        RIGHT
+    }
 
     /** Which camera the behind view of the perspective toggle uses. */
     public enum ThirdPersonMode {
@@ -57,6 +68,20 @@ public final class NimbleConfig {
     public int freeCameraAimTicks = 20;
     /** Action camera: camera distance in blocks. */
     public double actionDistance = 4.0;
+    /** Action camera: which shoulder the camera looks over; the Swap Shoulder key changes it. */
+    public Shoulder actionShoulder = Shoulder.RIGHT;
+    /** Action camera: how far to the side of the player the camera sits, in blocks. */
+    public double actionShoulderOffset = 0.75;
+    /** Action camera: how far above eye level the camera sits, in blocks (negative is below). */
+    public double actionHeightOffset = 0.2;
+    /** Action camera: draw the crosshair. */
+    public boolean actionShowCrosshair = true;
+    /** Action camera: face the way you move when not fighting, instead of always facing the crosshair. */
+    public boolean actionRelaxedExploring = true;
+    /** Action camera: how long after the last attack or use the player keeps facing the crosshair, in seconds. */
+    public float actionCombatSeconds = 5f;
+    /** Action camera: how fast the player turns to face the way they move while exploring, in degrees per tick. */
+    public float actionTurnSpeed = 30f;
 
     public static NimbleConfig get() {
         return instance;
@@ -101,5 +126,14 @@ public final class NimbleConfig {
         freeCameraAimTicks = Mth.clamp(freeCameraAimTicks, MIN_AIM_TICKS, MAX_AIM_TICKS);
         if (!Double.isFinite(actionDistance)) actionDistance = 4.0;
         actionDistance = Mth.clamp(actionDistance, MIN_DISTANCE, MAX_DISTANCE);
+        if (actionShoulder == null) actionShoulder = Shoulder.RIGHT;
+        if (!Double.isFinite(actionShoulderOffset)) actionShoulderOffset = 0.75;
+        actionShoulderOffset = Mth.clamp(actionShoulderOffset, 0, MAX_SHOULDER_OFFSET);
+        if (!Double.isFinite(actionHeightOffset)) actionHeightOffset = 0.2;
+        actionHeightOffset = Mth.clamp(actionHeightOffset, MIN_HEIGHT_OFFSET, MAX_HEIGHT_OFFSET);
+        if (!Float.isFinite(actionCombatSeconds)) actionCombatSeconds = 5f;
+        actionCombatSeconds = Mth.clamp(actionCombatSeconds, MIN_COMBAT_SECONDS, MAX_COMBAT_SECONDS);
+        if (!Float.isFinite(actionTurnSpeed)) actionTurnSpeed = 30f;
+        actionTurnSpeed = Mth.clamp(actionTurnSpeed, MIN_TURN_SPEED, MAX_TURN_SPEED);
     }
 }

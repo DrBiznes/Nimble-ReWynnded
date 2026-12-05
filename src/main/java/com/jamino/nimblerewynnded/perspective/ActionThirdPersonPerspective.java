@@ -7,11 +7,13 @@ import com.jamino.nimblerewynnded.camera.DetachedCamera;
 import com.jamino.nimblerewynnded.camera.DetachedCameras;
 import com.jamino.nimblerewynnded.config.NimbleConfig;
 import com.jamino.nimblerewynnded.mixin.ClientInputAccessor;
+import io.github.leawind.perspectiveapi.api.PerspectiveAPI;
 import io.github.leawind.perspectiveapi.api.PerspectiveBehavior;
 import io.github.leawind.perspectiveapi.api.PerspectiveContext;
 import io.github.leawind.perspectiveapi.api.PerspectiveInfo;
 import io.github.leawind.perspectiveapi.api.PerspectiveMath;
 import io.github.leawind.perspectiveapi.api.PerspectiveState;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.ClientInput;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.util.Mth;
@@ -23,13 +25,14 @@ import org.joml.Vector2f;
 import org.joml.Vector3f;
 
 /**
- * Action camera, like the action cameras of Guild Wars 2 or New World: the mouse turns the camera,
- * the player always faces whatever is under the crosshair, and the movement keys are relative to the
- * camera, so the player strafes.
+ * Action camera, like the over-the-shoulder cameras of Guild Wars 2 or New World (and the Shoulder
+ * Surfing mod): the camera sits behind one shoulder, the mouse turns the camera, a crosshair is drawn,
+ * and the movement keys are relative to the camera.
  * <p>
- * Because the player already faces the crosshair every tick, the server always has the right rotation
- * before any click, including clicks sent by Wynntils' spell macros. {@link CrosshairAim} still re-aims
- * right before each click, for mouse movement since the last tick.
+ * In combat (for a while after any attack or use) the player faces whatever is under the crosshair and
+ * strafes. Otherwise, with relaxed exploring on, they face the way they move, like free third person.
+ * Either way {@link CrosshairAim} turns the player to the crosshair right before every click, including
+ * clicks sent by Wynntils' spell macros.
  * <p>
  * Not used while riding (Wynncraft disables attacks on mounts): it is unavailable then and Perspective API
  * falls back to vanilla third person.
@@ -48,6 +51,10 @@ public final class ActionThirdPersonPerspective implements PerspectiveBehavior, 
     /** Same factor vanilla uses to turn mouse movement into degrees. */
     private static final float MOUSE_ROTATION_SCALE = 0.15f;
     private static final float MAX_PITCH = 89.9f;
+    /** How quickly the camera slides to the other shoulder: half the way every this many milliseconds. */
+    private static final double SHOULDER_SWAP_HALFLIFE_MS = 60;
+    /** How quickly the camera moves back out after a wall pushed it in (it moves in instantly). */
+    private static final double COLLISION_RECOVERY_HALFLIFE_MS = 100;
 
     private static volatile boolean available = true;
 
@@ -56,6 +63,15 @@ public final class ActionThirdPersonPerspective implements PerspectiveBehavior, 
     private float yaw;
     private boolean needInit = true;
 
+    /** Which side the camera is on right now: 1 = right shoulder, -1 = left, in between while swapping. */
+    private double side;
+    /** The camera's distance from the eyes after collision, eased back out after walls. NaN = not set yet. */
+    private double smoothedDistance = Double.NaN;
+    private long lastFrameNanos;
+
+    /** Ticks of combat left: while above 0 the player faces the crosshair. */
+    private int combatTicks;
+
     public ActionThirdPersonPerspective() {
         DetachedCameras.register(this);
     }
@@ -63,6 +79,11 @@ public final class ActionThirdPersonPerspective implements PerspectiveBehavior, 
     /** Updated on client ticks; the action camera can't be used while riding. */
     public static void setAvailable(boolean value) {
         available = value;
+    }
+
+    /** Whether the crosshair should be drawn even though the camera is in third person. */
+    public static boolean showsCrosshair() {
+        return NimbleConfig.get().actionShowCrosshair && PerspectiveAPI.isCurrent(ID);
     }
 
     @Override
@@ -85,19 +106,29 @@ public final class ActionThirdPersonPerspective implements PerspectiveBehavior, 
 
     @Override
     public void onAimed() {
-        // The player faces the crosshair all the time, so there is nothing extra to do
+        combatTicks = Math.round(NimbleConfig.get().actionCombatSeconds * 20);
     }
 
     @Override
     public void onInputTick(LocalPlayer player, ClientInput input) {
-        // Face the crosshair every tick; vanilla sends the rotation to the server later in this tick
-        CrosshairAim.faceCrosshair(player);
+        NimbleConfig config = NimbleConfig.get();
+        boolean inCombat = inCombat();
+        if (combatTicks > 0) combatTicks--;
+        // In combat the player is turned towards the crosshair every frame (afterCameraStateResolved),
+        // and vanilla sends that rotation to the server later in this tick
 
         Vec2 move = input.getMoveVector(); // x = left, y = forward
         if (move.x == 0 && move.y == 0) return;
-        // Walk relative to the camera. The player's facing can differ from the camera's when the
-        // crosshair is on something close, so the keys are converted rather than left as they are.
+
         Vec2 world = CameraRelativeMovement.toWorld(move, yaw);
+        if (!inCombat) {
+            // Exploring: turn towards the movement direction at a limited speed, and level out the head
+            float turnSpeed = config.actionTurnSpeed;
+            player.setYRot(Mth.approachDegrees(player.getYRot(), CameraRelativeMovement.yawOf(world), turnSpeed));
+            player.setXRot(Mth.approach(player.getXRot(), 0f, turnSpeed));
+        }
+        // Walk relative to the camera. In combat the player's facing can differ from the camera's when the
+        // crosshair is on something close, so the keys are converted rather than left as they are.
         ((ClientInputAccessor) input).setMoveVector(CameraRelativeMovement.toPlayerRelative(world, player.getYRot()));
     }
 
@@ -114,21 +145,48 @@ public final class ActionThirdPersonPerspective implements PerspectiveBehavior, 
     public void computeCameraState(PerspectiveState.Mutable state, PerspectiveContext context) {
         Entity entity = context.cameraEntity();
         Vec3 eye = entity.getEyePosition(context.partialTicks());
+        NimbleConfig config = NimbleConfig.get();
+        double targetSide = config.actionShoulder == NimbleConfig.Shoulder.RIGHT ? 1 : -1;
+
+        long now = System.nanoTime();
+        double frameMs = (now - lastFrameNanos) / 1.0e6;
+        lastFrameNanos = now;
 
         if (needInit) {
             // Start behind the player, looking where they look
             pitch = Mth.clamp(entity.getXRot(), -MAX_PITCH, MAX_PITCH);
             yaw = entity.getYRot();
+            side = targetSide;
+            smoothedDistance = Double.NaN;
+            combatTicks = 0;
+            frameMs = 0;
             needInit = false;
         }
-        double distance = NimbleConfig.get().actionDistance;
+        // Slide towards the chosen shoulder (after the Swap Shoulder key)
+        side += (targetSide - side) * smoothing(frameMs, SHOULDER_SWAP_HALFLIFE_MS);
 
         Quaternionf rotation = PerspectiveMath.eulerDegToQuat(new Vector2f(pitch, yaw), new Quaternionf());
-        Vector3f backward = PerspectiveMath.getBackward(rotation, new Vector3f());
-        Vec3 back = new Vec3(backward.x, backward.y, backward.z);
-        double clearDistance = CameraCollision.clearDistance(entity.level(), entity, eye, back, distance);
+        Vec3 back = toVec3(PerspectiveMath.getBackward(rotation, new Vector3f()));
+        Vec3 right = toVec3(PerspectiveMath.getRight(rotation, new Vector3f()));
+        Vec3 up = toVec3(PerspectiveMath.getUp(rotation, new Vector3f()));
 
-        Vec3 position = eye.add(back.scale(clearDistance));
+        // Where the camera wants to be, relative to the eyes: back, to the side and a little up
+        Vec3 offset = back.scale(config.actionDistance)
+                .add(right.scale(side * config.actionShoulderOffset))
+                .add(up.scale(config.actionHeightOffset));
+        double length = offset.length();
+        Vec3 direction = offset.scale(1 / length);
+
+        // Like Shoulder Surfing: one check along the whole offset, so walls beside the player pull the
+        // camera in too. Move in at once when blocked and ease back out, so the view doesn't jitter.
+        double clear = CameraCollision.clearDistance(entity.level(), entity, eye, direction, length);
+        if (Double.isNaN(smoothedDistance) || clear < smoothedDistance) {
+            smoothedDistance = clear;
+        } else {
+            smoothedDistance += (clear - smoothedDistance) * smoothing(frameMs, COLLISION_RECOVERY_HALFLIFE_MS);
+        }
+
+        Vec3 position = eye.add(direction.scale(smoothedDistance));
         state.position().set(position.x, position.y, position.z);
         state.rotation().set(rotation);
         // The FOV is left as vanilla computed it, so the player's FOV setting and effects apply
@@ -137,11 +195,31 @@ public final class ActionThirdPersonPerspective implements PerspectiveBehavior, 
     @Override
     public void afterCameraStateResolved(PerspectiveState state, PerspectiveContext context) {
         CrosshairAim.onCameraResolved(state);
+        // In combat, turn the player towards the crosshair every frame, like vanilla mouse turning,
+        // so the player model follows a fast-turning camera smoothly
+        LocalPlayer player = Minecraft.getInstance().player;
+        if (inCombat() && player != null && context.cameraEntity() == player) {
+            CrosshairAim.faceCrosshairSmoothly(player, context.partialTicks());
+        }
+    }
+
+    /** In combat the player faces the crosshair; otherwise (relaxed exploring) they face the way they move. */
+    private boolean inCombat() {
+        return combatTicks > 0 || !NimbleConfig.get().actionRelaxedExploring;
     }
 
     @Override
     public void onDeactivate() {
         CrosshairAim.reset();
+    }
+
+    /** The fraction of the remaining way to move this frame, for an ease that halves the gap every halfLife ms. */
+    private static double smoothing(double frameMs, double halfLifeMs) {
+        return 1 - Math.pow(0.5, Math.max(0, frameMs) / halfLifeMs);
+    }
+
+    private static Vec3 toVec3(Vector3f vector) {
+        return new Vec3(vector.x, vector.y, vector.z);
     }
 
     // endregion
