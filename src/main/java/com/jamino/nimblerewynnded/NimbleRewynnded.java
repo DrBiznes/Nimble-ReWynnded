@@ -9,6 +9,7 @@ import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import com.jamino.nimblerewynnded.config.NimbleConfig;
+import com.jamino.nimblerewynnded.perspective.ActionThirdPersonPerspective;
 import com.jamino.nimblerewynnded.perspective.FreeThirdPersonPerspective;
 import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.resources.Identifier;
@@ -33,7 +34,8 @@ public class NimbleRewynnded implements ClientModInitializer {
     public static final String THIRD_PERSON_FRONT = "perspective_api.third_person_front";
 
     // priority:perspective_api.override
-    private static final int FREE_THIRD_PERSON_PRIORITY = 500;
+    /** Free or action third person, depending on the Third Person Mode setting. */
+    private static final int CUSTOM_THIRD_PERSON_PRIORITY = 500;
     private static final int RIDING_PRIORITY = 1000;
     private static final int FRONT_VIEW_PRIORITY = 2000;
     private static final int CUTSCENE_PRIORITY = 3000;
@@ -45,7 +47,8 @@ public class NimbleRewynnded implements ClientModInitializer {
     // Updated on client ticks, read by the override suppliers on render frames
     private boolean ridingThirdPerson;
     private boolean frontViewHeld;
-    private boolean freeThirdPerson;
+    /** The perspective that replaces the toggle's behind view (free or action third person), or null for vanilla. */
+    private volatile String customThirdPerson;
     private boolean inCutscene;
     private boolean wasRiding;
 
@@ -67,9 +70,9 @@ public class NimbleRewynnded implements ClientModInitializer {
         // so we never have to remember and restore the previous perspective ourselves.
         PerspectiveAPI.runWhenReady(MOD_ID, () -> {
             PerspectiveOverrideChain overrides = PerspectiveAPI.getOverrideChain();
-            // With the free third person setting, the toggle's behind view becomes free third person.
-            // While riding, free third person is unavailable, so this falls through to vanilla third person.
-            overrides.register(FREE_THIRD_PERSON_PRIORITY, () -> freeThirdPerson ? FreeThirdPersonPerspective.ID : null);
+            // With the free or action setting, the toggle's behind view becomes that camera.
+            // While riding, both are unavailable, so this falls through to vanilla third person.
+            overrides.register(CUSTOM_THIRD_PERSON_PRIORITY, () -> customThirdPerson);
             overrides.register(RIDING_PRIORITY, () -> ridingThirdPerson ? THIRD_PERSON_BACK : null);
             overrides.register(FRONT_VIEW_PRIORITY, () -> frontViewHeld ? THIRD_PERSON_FRONT : null);
             overrides.register(CUTSCENE_PRIORITY, () -> inCutscene ? FIRST_PERSON : null);
@@ -83,16 +86,21 @@ public class NimbleRewynnded implements ClientModInitializer {
         if (client.player == null || client.gameMode == null) {
             ridingThirdPerson = false;
             frontViewHeld = false;
-            freeThirdPerson = false;
+            customThirdPerson = null;
             inCutscene = false;
             wasRiding = false;
             return;
         }
 
-        freeThirdPerson = NimbleConfig.get().thirdPersonMode == NimbleConfig.ThirdPersonMode.FREE
-                && NimbleSwitcher.isSelected()
-                && THIRD_PERSON_BACK.equals(NimbleSwitcher.selectedPerspective());
-        FreeThirdPersonPerspective.setAvailable(!client.player.isPassenger());
+        boolean behindView = NimbleSwitcher.isSelected() && THIRD_PERSON_BACK.equals(NimbleSwitcher.selectedPerspective());
+        customThirdPerson = behindView ? switch (NimbleConfig.get().thirdPersonMode) {
+            case VANILLA -> null;
+            case FREE -> FreeThirdPersonPerspective.ID;
+            case ACTION -> ActionThirdPersonPerspective.ID;
+        } : null;
+        boolean riding = client.player.isPassenger();
+        FreeThirdPersonPerspective.setAvailable(!riding);
+        ActionThirdPersonPerspective.setAvailable(!riding);
         frontViewHeld = frontViewKey.isDown();
         // Wynncraft-specific cutscene handling
         // Wynncraft puts the player in spectator mode for cutscenes

@@ -40,7 +40,9 @@ public final class NimbleConfig {
         /** Vanilla third person behind the player. */
         VANILLA,
         /** The camera orbits the player; the player runs in the direction they move. */
-        FREE
+        FREE,
+        /** Action camera: the player always faces the crosshair and strafes. */
+        ACTION
     }
 
     private static NimbleConfig instance = new NimbleConfig();
@@ -53,6 +55,8 @@ public final class NimbleConfig {
     public float freeCameraTurnSpeed = 30f;
     /** Free third person: how long the player keeps facing the crosshair after attacking or using an item, in ticks. */
     public int freeCameraAimTicks = 20;
+    /** Action camera: camera distance in blocks. */
+    public double actionDistance = 4.0;
 
     public static NimbleConfig get() {
         return instance;
@@ -95,5 +99,7 @@ public final class NimbleConfig {
         if (!Float.isFinite(freeCameraTurnSpeed)) freeCameraTurnSpeed = 30f;
         freeCameraTurnSpeed = Mth.clamp(freeCameraTurnSpeed, MIN_TURN_SPEED, MAX_TURN_SPEED);
         freeCameraAimTicks = Mth.clamp(freeCameraAimTicks, MIN_AIM_TICKS, MAX_AIM_TICKS);
+        if (!Double.isFinite(actionDistance)) actionDistance = 4.0;
+        actionDistance = Mth.clamp(actionDistance, MIN_DISTANCE, MAX_DISTANCE);
     }
 }

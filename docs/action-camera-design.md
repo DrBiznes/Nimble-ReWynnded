@@ -194,12 +194,14 @@ Each step builds and can be tested in-game by itself.
    - *Test:* scrolling changes the hotbar slot again; the distance setting applies.
 2. **Refactor only.** Pull `CrosshairAim`, `CameraCollision`, `CameraRelativeMovement` and the `DetachedCamera` routing out of `FreeThirdPersonPerspective`, and add the `nimblerewynnded:crosshair_aim` trait.
    - *Test:* Free mode feels identical: melee, all four spells by hand, Wynntils Quick Cast, Auto Attack, the mount key.
-3. **Crosshair in Action mode only.** A small `Gui` mixin draws the vanilla crosshair while Action is active. Free mode doesn't get it.
-   - *Test:* the crosshair appears in Action only; the F1 hide-HUD still works.
-4. **Action mode, centred.**
+3. **Action mode, centred.**
    - Add the `ACTION` enum value, config fields, language keys and the Cloth category.
    - Add `ActionThirdPersonPerspective` with no shoulder offset yet: the camera behind the eyes, mouse turns the camera, player faces the aim every tick, camera-relative strafing, riding → unavailable.
    - *Test:* every class's spells by hand and by macro. Mage Teleport distance with pitch; Archer Escape goes backward from the camera; Shaman Totem lands at the crosshair; Assassin dagger and Mage beam at close range.
+4. **Crosshair in Action mode only.** A small `Gui` mixin makes vanilla's first-person check inside `renderCrosshair` pass while Action is active. Free mode doesn't get it.
+   - Wynntils fires its crosshair event at the start of `renderCrosshair`, before that check, so Hide Crosshair in Cutscenes and the crosshair overlays keep working with no Wynntils hook.
+   - Wynntils' powder special bar is drawn with the action bar, not the crosshair, so it already shows in every perspective.
+   - *Test:* the crosshair appears in Action only; F1 hides it; Wynntils hides it in cutscenes; the powder bar isn't crowded under it.
 5. **Combat, then relax** (default on). Combat lasts `actionCombatSeconds` after your last click, then you face the way you walk, reusing Free mode's movement turning.
    - *Test:* the first click after exploring snaps to the crosshair, by hand and by Wynntils macro.
 6. **Shoulder offset and two-stage collision**: eyes → shoulder, then shoulder → back. Snap in, ease out.

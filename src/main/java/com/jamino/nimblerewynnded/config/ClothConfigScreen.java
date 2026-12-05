@@ -68,6 +68,16 @@ final class ClothConfigScreen {
                 .setSaveConsumer(value -> config.freeCameraAimTicks = value)
                 .build());
 
+        ConfigCategory action = builder.getOrCreateCategory(Component.translatable(KEY + "category.action"));
+        action.addEntry(entries.startDoubleField(
+                        Component.translatable(KEY + "actionDistance"), config.actionDistance)
+                .setDefaultValue(defaults.actionDistance)
+                .setMin(NimbleConfig.MIN_DISTANCE)
+                .setMax(NimbleConfig.MAX_DISTANCE)
+                .setTooltip(Component.translatable(KEY + "actionDistance.tooltip"))
+                .setSaveConsumer(value -> config.actionDistance = value)
+                .build());
+
         return builder.build();
     }
 }
