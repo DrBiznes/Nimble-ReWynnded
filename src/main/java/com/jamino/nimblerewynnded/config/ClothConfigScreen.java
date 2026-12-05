@@ -108,6 +108,12 @@ final class ClothConfigScreen {
                 .setSaveConsumer(value -> config.actionShowCrosshair = value)
                 .build());
         action.addEntry(entries.startBooleanToggle(
+                        Component.translatable(KEY + "actionHidePlayerWhenClose"), config.actionHidePlayerWhenClose)
+                .setDefaultValue(defaults.actionHidePlayerWhenClose)
+                .setTooltip(Component.translatable(KEY + "actionHidePlayerWhenClose.tooltip"))
+                .setSaveConsumer(value -> config.actionHidePlayerWhenClose = value)
+                .build());
+        action.addEntry(entries.startBooleanToggle(
                         Component.translatable(KEY + "actionRelaxedExploring"), config.actionRelaxedExploring)
                 .setDefaultValue(defaults.actionRelaxedExploring)
                 .setTooltip(Component.translatable(KEY + "actionRelaxedExploring.tooltip"))

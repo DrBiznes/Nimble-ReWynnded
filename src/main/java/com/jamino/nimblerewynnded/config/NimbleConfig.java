@@ -76,6 +76,8 @@ public final class NimbleConfig {
     public double actionHeightOffset = 0.2;
     /** Action camera: draw the crosshair. */
     public boolean actionShowCrosshair = true;
+    /** Action camera: don't draw the player while a wall has pushed the camera into their head. */
+    public boolean actionHidePlayerWhenClose = true;
     /** Action camera: face the way you move when not fighting, instead of always facing the crosshair. */
     public boolean actionRelaxedExploring = true;
     /** Action camera: how long after the last attack or use the player keeps facing the crosshair, in seconds. */

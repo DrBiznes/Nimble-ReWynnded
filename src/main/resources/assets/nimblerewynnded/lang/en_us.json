@@ -37,6 +37,8 @@
   "config.nimblerewynnded.actionHeightOffset.tooltip": "How far above eye level the camera sits, in blocks (-0.5 to 1)",
   "config.nimblerewynnded.actionShowCrosshair": "Show Crosshair",
   "config.nimblerewynnded.actionShowCrosshair.tooltip": "Draw the crosshair, which vanilla hides in third person",
+  "config.nimblerewynnded.actionHidePlayerWhenClose": "Hide Player When Close",
+  "config.nimblerewynnded.actionHidePlayerWhenClose.tooltip": "Don't draw your character while a wall pushes the camera into them, so it doesn't fill the screen",
   "config.nimblerewynnded.actionRelaxedExploring": "Relaxed Exploring",
   "config.nimblerewynnded.actionRelaxedExploring.tooltip": "When you haven't attacked for a while, your character faces the way you move instead of the crosshair.\nOff: your character always faces the crosshair",
   "config.nimblerewynnded.actionCombatSeconds": "Combat Time",

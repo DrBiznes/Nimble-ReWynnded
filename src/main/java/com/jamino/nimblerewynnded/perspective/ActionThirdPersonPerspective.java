@@ -56,7 +56,14 @@ public final class ActionThirdPersonPerspective implements PerspectiveBehavior, 
     /** How quickly the camera moves back out after a wall pushed it in (it moves in instantly). */
     private static final double COLLISION_RECOVERY_HALFLIFE_MS = 100;
 
+    /** Hide the player when the camera is closer to their eyes than this (a wall pushed it into their head)... */
+    private static final double HIDE_PLAYER_DISTANCE = 0.8;
+    /** ...and show them again once it is farther than this, so they don't flicker near the limit. */
+    private static final double SHOW_PLAYER_DISTANCE = 1.0;
+
     private static volatile boolean available = true;
+    /** Whether the camera is currently too close to the player to draw them. */
+    private static volatile boolean cameraTooClose;
 
     // Camera angles in Minecraft's convention (degrees)
     private float pitch;
@@ -84,6 +91,14 @@ public final class ActionThirdPersonPerspective implements PerspectiveBehavior, 
     /** Whether the crosshair should be drawn even though the camera is in third person. */
     public static boolean showsCrosshair() {
         return NimbleConfig.get().actionShowCrosshair && PerspectiveAPI.isCurrent(ID);
+    }
+
+    /** Whether an entity shouldn't be drawn: the player, while the camera is pressed into them. */
+    public static boolean hidesEntity(Entity entity) {
+        return cameraTooClose
+                && entity == Minecraft.getInstance().player
+                && NimbleConfig.get().actionHidePlayerWhenClose
+                && PerspectiveAPI.isCurrent(ID);
     }
 
     @Override
@@ -186,6 +201,12 @@ public final class ActionThirdPersonPerspective implements PerspectiveBehavior, 
             smoothedDistance += (clear - smoothedDistance) * smoothing(frameMs, COLLISION_RECOVERY_HALFLIFE_MS);
         }
 
+        if (smoothedDistance < HIDE_PLAYER_DISTANCE) {
+            cameraTooClose = true;
+        } else if (smoothedDistance > SHOW_PLAYER_DISTANCE) {
+            cameraTooClose = false;
+        }
+
         Vec3 position = eye.add(direction.scale(smoothedDistance));
         state.position().set(position.x, position.y, position.z);
         state.rotation().set(rotation);
@@ -210,6 +231,7 @@ public final class ActionThirdPersonPerspective implements PerspectiveBehavior, 
 
     @Override
     public void onDeactivate() {
+        cameraTooClose = false;
         CrosshairAim.reset();
     }
 

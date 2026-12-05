@@ -32,7 +32,7 @@ Settings are saved in `config/nimblerewynnded.json`. If you have [Mod Menu](http
 
 - **Third Person Mode**: `VANILLA` (default), `FREE` or `ACTION`. Picks which camera the Toggle Perspective key switches to. Vanilla third person is always used while riding.
 - **Free third person**: camera distance, turn speed, and how long you keep facing the crosshair after attacking.
-- **Action camera**: distance, shoulder (left or right), shoulder and height offsets, crosshair on or off, relaxed exploring, combat time and exploring turn speed.
+- **Action camera**: distance, shoulder (left or right), shoulder and height offsets, crosshair on or off, hiding your character when a wall pushes the camera into it, relaxed exploring, combat time and exploring turn speed.
 
 Camera switching goes through Perspective API, so it plays nicely with other camera mods. Nimble adds its own "Nimble Toggle" switcher there and selects it the first time you launch; you can pick a different switcher in Perspective API's settings at any time.
 

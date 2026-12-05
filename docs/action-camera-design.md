@@ -212,7 +212,7 @@ Each step builds and can be tested in-game by itself.
    - Reported in testing, not yet explained: spells land slightly below the crosshair.
    - *Test:* melee against a mob right next to you, aiming past a block edge.
 9. **Optional position smoothing** (`actionSmoothingMs`), applied before collision.
-10. *(Later, optional)* Hide or fade the player model when the camera is closer than ~1 block.
+10. **Hide the player when the camera is close** (done). The player model isn't drawn while the camera is within 0.8 blocks of the eyes, shown again past 1.0 (`actionHidePlayerWhenClose`, on). A true fade was skipped: on 1.21.11 Shoulder Surfing needs about eight rendering mixins for it.
 
 ---
 
