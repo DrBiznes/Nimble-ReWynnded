@@ -10,7 +10,8 @@ Wynncraft-specific camera utilities, inspired by the mod Nimble. Fixes weird thi
 - The third-person front view now requires holding Left Alt
 - Fixes third person view bugs during Wynncraft cutscenes and death animations
 - New free third person view: the camera orbits you freely, and you run in the direction you move. Toggle it with its own keybind (unbound by default, set it in the keybinds menu), scroll to zoom
-- Configurable keybinds for toggling perspective and front view
+- Vanilla's Toggle Perspective key (F5 by default) now just switches between first person and the behind view, skipping the front view
+- Configurable keybinds for front view and free third person
 
 ## Installation
 1. Make sure you have Fabric Loader, Fabric API and [Perspective API](https://modrinth.com/mod/perspective-api) installed
@@ -24,7 +25,7 @@ Wynncraft-specific camera utilities, inspired by the mod Nimble. Fixes weird thi
 - Suggest features on the GitHub issues page!
 
 ## Configuration
-This mod creates its own section in the change keybinds menu so just make sure to set your new keybinds in that section.
+Toggling perspective uses vanilla's normal "Toggle Perspective" keybind, so rebind it there if you want a different key. The front view and free third person keys are in this mod's own section of the keybinds menu.
 
 Camera switching goes through Perspective API, so it plays nicely with other camera mods. Nimble adds its own "Nimble Toggle" switcher there and selects it the first time you launch; you can pick a different switcher in Perspective API's settings at any time.
 

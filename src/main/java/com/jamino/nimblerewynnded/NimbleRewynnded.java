@@ -37,7 +37,8 @@ public class NimbleRewynnded implements ClientModInitializer {
     private static final int FRONT_VIEW_PRIORITY = 2000;
     private static final int CUTSCENE_PRIORITY = 3000;
 
-    private KeyMapping togglePerspectiveKey;
+    private static NimbleRewynnded instance;
+
     private KeyMapping frontViewKey;
     private KeyMapping freeThirdPersonKey;
 
@@ -50,14 +51,9 @@ public class NimbleRewynnded implements ClientModInitializer {
 
     @Override
     public void onInitializeClient() {
+        instance = this;
+        // Toggling uses vanilla's Toggle Perspective key, taken over in MinecraftMixin
         KeyMapping.Category category = KeyMapping.Category.register(Identifier.parse("nimblerewynnded:keys"));
-        togglePerspectiveKey = KeyBindingHelper.registerKeyBinding(new KeyMapping(
-                "key.nimblerewynnded.toggleperspective",
-                InputConstants.Type.KEYSYM,
-                GLFW.GLFW_KEY_F5,
-                category
-        ));
-
         frontViewKey = KeyBindingHelper.registerKeyBinding(new KeyMapping(
                 "key.nimblerewynnded.frontview",
                 InputConstants.Type.KEYSYM,
@@ -100,7 +96,6 @@ public class NimbleRewynnded implements ClientModInitializer {
         if (freeThirdPersonKey.consumeClick()) {
             freeThirdPerson = !freeThirdPerson;
         }
-        handlePerspectiveToggle();
         frontViewHeld = frontViewKey.isDown();
         // Wynncraft-specific cutscene handling
         // Wynncraft puts the player in spectator mode for cutscenes
@@ -108,18 +103,27 @@ public class NimbleRewynnded implements ClientModInitializer {
         handleRidingPerspective(client);
     }
 
-    private void handlePerspectiveToggle() {
-        if (togglePerspectiveKey.consumeClick() && NimbleSwitcher.isSelected()) {
-            if (freeThirdPerson) {
-                // Leave free third person and go back to the player's own perspective
-                freeThirdPerson = false;
-                return;
-            }
-            // While the riding override is showing third person, toggle away from that
-            // and keep the player's choice for the rest of the ride and after dismounting
-            NimbleSwitcher.toggle(ridingThirdPerson ? THIRD_PERSON_BACK : null);
-            ridingThirdPerson = false;
+    /**
+     * Called by MinecraftMixin for each press of vanilla's Toggle Perspective key while the
+     * Nimble switcher is selected. Switches between first person and the behind view,
+     * skipping the front view.
+     */
+    public static void onTogglePerspectivePressed() {
+        if (instance != null) {
+            instance.handlePerspectiveToggle();
         }
+    }
+
+    private void handlePerspectiveToggle() {
+        if (freeThirdPerson) {
+            // Leave free third person and go back to the player's own perspective
+            freeThirdPerson = false;
+            return;
+        }
+        // While the riding override is showing third person, toggle away from that
+        // and keep the player's choice for the rest of the ride and after dismounting
+        NimbleSwitcher.toggle(ridingThirdPerson ? THIRD_PERSON_BACK : null);
+        ridingThirdPerson = false;
     }
 
     private void handleRidingPerspective(Minecraft client) {
