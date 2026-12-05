@@ -1,6 +1,6 @@
 package com.jamino.nimblerewynnded.mixin;
 
-import com.jamino.nimblerewynnded.perspective.FreeThirdPersonPerspective;
+import com.jamino.nimblerewynnded.camera.DetachedCameras;
 import net.minecraft.client.player.ClientInput;
 import net.minecraft.client.player.LocalPlayer;
 import org.spongepowered.asm.mixin.Mixin;
@@ -14,10 +14,10 @@ public class LocalPlayerMixin {
     @Shadow
     public ClientInput input;
 
-    /** Makes movement keys relative to the camera in free third person. */
+    /** Makes movement keys relative to a detached camera (free third person). */
     @Inject(method = "aiStep", at = @At(value = "INVOKE",
             target = "Lnet/minecraft/client/player/ClientInput;tick()V", shift = At.Shift.AFTER))
     private void nimble$cameraRelativeMovement(CallbackInfo ci) {
-        FreeThirdPersonPerspective.onInputTick((LocalPlayer) (Object) this, input);
+        DetachedCameras.onInputTick((LocalPlayer) (Object) this, input);
     }
 }
