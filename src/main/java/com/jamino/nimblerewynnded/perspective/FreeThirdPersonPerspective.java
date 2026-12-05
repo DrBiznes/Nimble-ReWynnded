@@ -36,7 +36,7 @@ import org.joml.Vector3f;
  * Free third person: the camera orbits the player and the mouse only turns the camera.
  * The player turns towards the direction they move in, and movement keys are relative to the camera.
  * Attacking or using an item turns the player to face whatever is under the crosshair, so
- * spells and attacks go where the camera aims. The scroll wheel zooms.
+ * spells and attacks go where the camera aims. The camera distance is a setting.
  * <p>
  * Not used while riding: steering a mount needs the rider to face forward, so it is unavailable
  * then and Perspective API falls back to vanilla third person.
@@ -56,8 +56,6 @@ public final class FreeThirdPersonPerspective implements PerspectiveBehavior {
     /** Same factor vanilla uses to turn mouse movement into degrees. */
     private static final float MOUSE_ROTATION_SCALE = 0.15f;
     private static final float MAX_PITCH = 89.9f;
-    private static final double ZOOM_SCROLL_BASE = 1.1487;
-    private static final double ZOOM_HALFLIFE_MS = 100;
     /** Half-size of the box swept from the eyes to the camera, like vanilla's third person. */
     private static final double COLLISION_RADIUS = 0.1;
     private static final double AIM_RANGE = 64;
@@ -69,12 +67,6 @@ public final class FreeThirdPersonPerspective implements PerspectiveBehavior {
     private float pitch;
     private float yaw;
     private boolean needInit = true;
-
-    private double distance = NimbleConfig.MIN_DISTANCE;
-    private double distanceTarget = NimbleConfig.MIN_DISTANCE;
-    /** The distance setting last applied; zoom is kept between switches until the setting changes. */
-    private double appliedDistanceSetting = Double.NaN;
-    private long lastSmoothTime;
 
     /** Ticks left during which the player keeps facing the crosshair after an attack or use. */
     private int aimTicks;
@@ -114,16 +106,6 @@ public final class FreeThirdPersonPerspective implements PerspectiveBehavior {
         if (!active()) return false;
         instance.yaw += (float) dx * MOUSE_ROTATION_SCALE;
         instance.pitch = Mth.clamp(instance.pitch + (float) dy * MOUSE_ROTATION_SCALE, -MAX_PITCH, MAX_PITCH);
-        return true;
-    }
-
-    /** Returns true if the scroll was used to zoom instead of changing the hotbar slot. */
-    public static boolean onMouseScroll(double yOffset) {
-        if (!active() || Minecraft.getInstance().isPaused() || !NimbleConfig.get().freeCameraScrollZoom) {
-            return false;
-        }
-        instance.distanceTarget = Mth.clamp(instance.distanceTarget * Math.pow(ZOOM_SCROLL_BASE, -yOffset),
-                NimbleConfig.MIN_DISTANCE, NimbleConfig.MAX_DISTANCE);
         return true;
     }
 
@@ -316,12 +298,6 @@ public final class FreeThirdPersonPerspective implements PerspectiveBehavior {
     @Override
     public void onActivate() {
         needInit = true;
-        double setting = NimbleConfig.get().freeCameraDistance;
-        if (setting != appliedDistanceSetting) {
-            appliedDistanceSetting = setting;
-            distanceTarget = setting;
-        }
-        distance = distanceTarget;
     }
 
     @Override
@@ -336,7 +312,7 @@ public final class FreeThirdPersonPerspective implements PerspectiveBehavior {
             aimTicks = 0;
             needInit = false;
         }
-        smoothZoom();
+        double distance = NimbleConfig.get().freeCameraDistance;
 
         Quaternionf rotation = PerspectiveMath.eulerDegToQuat(new Vector2f(pitch, yaw), new Quaternionf());
         Vector3f backward = PerspectiveMath.getBackward(rotation, new Vector3f());
@@ -386,13 +362,6 @@ public final class FreeThirdPersonPerspective implements PerspectiveBehavior {
             }
         }
         return result;
-    }
-
-    private void smoothZoom() {
-        long now = System.currentTimeMillis();
-        double decay = Math.pow(0.5, (now - lastSmoothTime) / ZOOM_HALFLIFE_MS);
-        distance += (distanceTarget - distance) * (1 - decay);
-        lastSmoothTime = now;
     }
 
     // endregion

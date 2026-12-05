@@ -10,8 +10,7 @@
     "KeyMappingAccessor",
     "LocalPlayerAccessor",
     "LocalPlayerMixin",
-    "MinecraftMixin",
-    "MouseHandlerMixin"
+    "MinecraftMixin"
   ],
   "injectors": {
     "defaultRequire": 1

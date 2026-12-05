@@ -50,12 +50,6 @@ final class ClothConfigScreen {
                 .setTooltip(Component.translatable(KEY + "freeCameraDistance.tooltip"))
                 .setSaveConsumer(value -> config.freeCameraDistance = value)
                 .build());
-        free.addEntry(entries.startBooleanToggle(
-                        Component.translatable(KEY + "freeCameraScrollZoom"), config.freeCameraScrollZoom)
-                .setDefaultValue(defaults.freeCameraScrollZoom)
-                .setTooltip(Component.translatable(KEY + "freeCameraScrollZoom.tooltip"))
-                .setSaveConsumer(value -> config.freeCameraScrollZoom = value)
-                .build());
         free.addEntry(entries.startFloatField(
                         Component.translatable(KEY + "freeCameraTurnSpeed"), config.freeCameraTurnSpeed)
                 .setDefaultValue(defaults.freeCameraTurnSpeed)

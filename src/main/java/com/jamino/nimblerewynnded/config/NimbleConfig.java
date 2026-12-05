@@ -28,7 +28,8 @@ public final class NimbleConfig {
     private static final Path PATH = FabricLoader.getInstance().getConfigDir().resolve(NimbleRewynnded.MOD_ID + ".json");
 
     public static final double MIN_DISTANCE = 1.5;
-    public static final double MAX_DISTANCE = 12.0;
+    /** Kept close to vanilla's 4 blocks: Wynncraft only allows "limited" camera displacement. */
+    public static final double MAX_DISTANCE = 6.0;
     public static final float MIN_TURN_SPEED = 5f;
     public static final float MAX_TURN_SPEED = 180f;
     public static final int MIN_AIM_TICKS = 0;
@@ -46,10 +47,8 @@ public final class NimbleConfig {
 
     // Defaults. Field names are the JSON keys, so renaming one resets it for existing players.
     public ThirdPersonMode thirdPersonMode = ThirdPersonMode.VANILLA;
-    /** Free third person: starting camera distance in blocks. */
+    /** Free third person: camera distance in blocks. */
     public double freeCameraDistance = 4.0;
-    /** Free third person: the scroll wheel zooms instead of changing the hotbar slot. */
-    public boolean freeCameraScrollZoom = true;
     /** Free third person: how fast the player turns to face the way they move, in degrees per tick. */
     public float freeCameraTurnSpeed = 30f;
     /** Free third person: how long the player keeps facing the crosshair after attacking or using an item, in ticks. */
