@@ -1,0 +1,12 @@
+package com.jamino.nimblerewynnded.mixin;
+
+import net.minecraft.client.Minecraft;
+import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.gen.Invoker;
+
+@Mixin(Minecraft.class)
+public interface MinecraftAccessor {
+    /** Recomputes what the crosshair targets (moved from GameRenderer to Minecraft in 26.x). */
+    @Invoker("pick")
+    void invokePick(float partialTicks);
+}

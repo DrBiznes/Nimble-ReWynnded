@@ -5,7 +5,7 @@ import io.github.leawind.perspectiveapi.api.PerspectiveOverrideChain;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
-import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
+import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import com.jamino.nimblerewynnded.config.NimbleConfig;
@@ -17,13 +17,14 @@ import net.minecraft.world.level.GameType;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.vehicle.minecart.AbstractMinecart;
 import net.minecraft.world.entity.animal.equine.Horse;
+import net.minecraft.world.entity.animal.equine.Llama;
+import net.minecraft.world.entity.monster.cubemob.Slime;
 import net.minecraft.world.entity.animal.equine.SkeletonHorse;
 import net.minecraft.world.entity.animal.equine.ZombieHorse;
 import net.minecraft.world.entity.animal.camel.Camel;
 import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.entity.vehicle.boat.Boat;
 import net.minecraft.world.entity.monster.Strider;
-import org.lwjgl.glfw.GLFW;
 
 public class NimbleRewynnded implements ClientModInitializer {
     public static final String MOD_ID = "nimblerewynnded";
@@ -59,16 +60,16 @@ public class NimbleRewynnded implements ClientModInitializer {
         NimbleConfig.load();
         // Toggling uses vanilla's Toggle Perspective key, taken over in MinecraftMixin
         KeyMapping.Category category = KeyMapping.Category.register(Identifier.parse("nimblerewynnded:keys"));
-        frontViewKey = KeyBindingHelper.registerKeyBinding(new KeyMapping(
+        frontViewKey = KeyMappingHelper.registerKeyMapping(new KeyMapping(
                 "key.nimblerewynnded.frontview",
-                InputConstants.Type.KEYSYM,
-                GLFW.GLFW_KEY_LEFT_ALT,
+                InputConstants.Type.KEYBOARD,
+                InputConstants.KEY_LALT,
                 category
         ));
         // Unbound by default
-        swapShoulderKey = KeyBindingHelper.registerKeyBinding(new KeyMapping(
+        swapShoulderKey = KeyMappingHelper.registerKeyMapping(new KeyMapping(
                 "key.nimblerewynnded.swapshoulder",
-                InputConstants.Type.KEYSYM,
+                InputConstants.Type.KEYBOARD,
                 InputConstants.UNKNOWN.getValue(),
                 category
         ));
@@ -168,9 +169,9 @@ public class NimbleRewynnded implements ClientModInitializer {
 
     //Add new entity classes here if wynncraft adds custom mounts
     private boolean shouldChangePerspective(Entity vehicle) {
-        String className = vehicle.getClass().getName();
-        // Fallback for custom Wynncraft entities identified by intermediary names
-        if (className.contains("class_1501") || className.contains("class_1621")) {
+        // Fallback for custom Wynncraft entities. On 1.21.11 these were matched by their intermediary class
+        // names (class_1501 = Llama, class_1621 = Slime); Minecraft 26.x is unobfuscated, so match the classes.
+        if (vehicle.getClass() == Llama.class || vehicle.getClass() == Slime.class) {
             return true;
         }
 

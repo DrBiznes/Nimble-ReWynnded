@@ -2,16 +2,17 @@
   "required": true,
   "minVersion": "0.8",
   "package": "com.jamino.nimblerewynnded.mixin",
-  "compatibilityLevel": "JAVA_21",
+  "compatibilityLevel": "JAVA_25",
   "client": [
     "ClientCommonPacketListenerMixin",
     "ClientInputAccessor",
     "EntityMixin",
     "EntityRenderDispatcherMixin",
-    "GuiMixin",
+    "HudMixin",
     "KeyMappingAccessor",
     "LocalPlayerAccessor",
     "LocalPlayerMixin",
+    "MinecraftAccessor",
     "MinecraftMixin"
   ],
   "injectors": {

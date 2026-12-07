@@ -5,7 +5,6 @@ import com.google.gson.GsonBuilder;
 import com.google.gson.JsonParseException;
 import com.jamino.nimblerewynnded.NimbleRewynnded;
 import net.fabricmc.loader.api.FabricLoader;
-import net.minecraft.util.Mth;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -128,21 +127,21 @@ public final class NimbleConfig {
     private void sanitize() {
         if (thirdPersonMode == null) thirdPersonMode = ThirdPersonMode.VANILLA;
         if (!Double.isFinite(freeCameraDistance)) freeCameraDistance = 4.0;
-        freeCameraDistance = Mth.clamp(freeCameraDistance, MIN_DISTANCE, MAX_DISTANCE);
+        freeCameraDistance = Math.clamp(freeCameraDistance, MIN_DISTANCE, MAX_DISTANCE);
         if (!Float.isFinite(freeCameraTurnSpeed)) freeCameraTurnSpeed = 30f;
-        freeCameraTurnSpeed = Mth.clamp(freeCameraTurnSpeed, MIN_TURN_SPEED, MAX_TURN_SPEED);
-        freeCameraAimTicks = Mth.clamp(freeCameraAimTicks, MIN_AIM_TICKS, MAX_AIM_TICKS);
+        freeCameraTurnSpeed = Math.clamp(freeCameraTurnSpeed, MIN_TURN_SPEED, MAX_TURN_SPEED);
+        freeCameraAimTicks = Math.clamp(freeCameraAimTicks, MIN_AIM_TICKS, MAX_AIM_TICKS);
         if (!Double.isFinite(actionDistance)) actionDistance = 4.0;
-        actionDistance = Mth.clamp(actionDistance, MIN_DISTANCE, MAX_DISTANCE);
+        actionDistance = Math.clamp(actionDistance, MIN_DISTANCE, MAX_DISTANCE);
         if (actionShoulder == null) actionShoulder = Shoulder.RIGHT;
         if (!Double.isFinite(actionShoulderOffset)) actionShoulderOffset = 0.75;
-        actionShoulderOffset = Mth.clamp(actionShoulderOffset, 0, MAX_SHOULDER_OFFSET);
+        actionShoulderOffset = Math.clamp(actionShoulderOffset, 0, MAX_SHOULDER_OFFSET);
         if (!Double.isFinite(actionHeightOffset)) actionHeightOffset = 0.2;
-        actionHeightOffset = Mth.clamp(actionHeightOffset, MIN_HEIGHT_OFFSET, MAX_HEIGHT_OFFSET);
-        actionVerticalSmoothingMs = Mth.clamp(actionVerticalSmoothingMs, 0, MAX_VERTICAL_SMOOTHING_MS);
+        actionHeightOffset = Math.clamp(actionHeightOffset, MIN_HEIGHT_OFFSET, MAX_HEIGHT_OFFSET);
+        actionVerticalSmoothingMs = Math.clamp(actionVerticalSmoothingMs, 0, MAX_VERTICAL_SMOOTHING_MS);
         if (!Float.isFinite(actionCombatSeconds)) actionCombatSeconds = 5f;
-        actionCombatSeconds = Mth.clamp(actionCombatSeconds, MIN_COMBAT_SECONDS, MAX_COMBAT_SECONDS);
+        actionCombatSeconds = Math.clamp(actionCombatSeconds, MIN_COMBAT_SECONDS, MAX_COMBAT_SECONDS);
         if (!Float.isFinite(actionTurnSpeed)) actionTurnSpeed = 30f;
-        actionTurnSpeed = Mth.clamp(actionTurnSpeed, MIN_TURN_SPEED, MAX_TURN_SPEED);
+        actionTurnSpeed = Math.clamp(actionTurnSpeed, MIN_TURN_SPEED, MAX_TURN_SPEED);
     }
 }

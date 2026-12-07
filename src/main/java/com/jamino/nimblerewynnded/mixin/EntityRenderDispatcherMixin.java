@@ -13,7 +13,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 public class EntityRenderDispatcherMixin {
     /** In the action camera, the player isn't drawn while a wall has pushed the camera into their head. */
     @Inject(method = "shouldRender", at = @At("HEAD"), cancellable = true)
-    private void nimble$hidePlayerWhenCameraIsClose(Entity entity, Frustum frustum, double x, double y, double z,
+    private void nimble$hidePlayerWhenCameraIsClose(Entity entity, Frustum frustum, double x, double y, double z, float partialTicks,
                                                     CallbackInfoReturnable<Boolean> cir) {
         if (ActionThirdPersonPerspective.hidesEntity(entity)) {
             cir.setReturnValue(false);

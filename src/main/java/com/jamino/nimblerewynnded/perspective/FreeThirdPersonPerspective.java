@@ -81,7 +81,7 @@ public final class FreeThirdPersonPerspective implements PerspectiveBehavior, De
     @Override
     public void onMouseTurn(double dx, double dy) {
         yaw += (float) dx * MOUSE_ROTATION_SCALE;
-        pitch = Mth.clamp(pitch + (float) dy * MOUSE_ROTATION_SCALE, -MAX_PITCH, MAX_PITCH);
+        pitch = Math.clamp(pitch + (float) dy * MOUSE_ROTATION_SCALE, -MAX_PITCH, MAX_PITCH);
     }
 
     @Override
@@ -127,7 +127,7 @@ public final class FreeThirdPersonPerspective implements PerspectiveBehavior, De
 
         if (needInit) {
             // Start behind the player, looking where they look
-            pitch = Mth.clamp(entity.getXRot(), -MAX_PITCH, MAX_PITCH);
+            pitch = Math.clamp(entity.getXRot(), -MAX_PITCH, MAX_PITCH);
             yaw = entity.getYRot();
             aimTicks = 0;
             needInit = false;

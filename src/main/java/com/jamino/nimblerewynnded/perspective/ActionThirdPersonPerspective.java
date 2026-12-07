@@ -122,7 +122,7 @@ public final class ActionThirdPersonPerspective implements PerspectiveBehavior, 
     @Override
     public void onMouseTurn(double dx, double dy) {
         yaw += (float) dx * MOUSE_ROTATION_SCALE;
-        pitch = Mth.clamp(pitch + (float) dy * MOUSE_ROTATION_SCALE, -MAX_PITCH, MAX_PITCH);
+        pitch = Math.clamp(pitch + (float) dy * MOUSE_ROTATION_SCALE, -MAX_PITCH, MAX_PITCH);
     }
 
     @Override
@@ -175,7 +175,7 @@ public final class ActionThirdPersonPerspective implements PerspectiveBehavior, 
 
         if (needInit) {
             // Start behind the player, looking where they look
-            pitch = Mth.clamp(entity.getXRot(), -MAX_PITCH, MAX_PITCH);
+            pitch = Math.clamp(entity.getXRot(), -MAX_PITCH, MAX_PITCH);
             yaw = entity.getYRot();
             side = targetSide;
             smoothedDistance = Double.NaN;
@@ -256,7 +256,7 @@ public final class ActionThirdPersonPerspective implements PerspectiveBehavior, 
             return eye;
         }
         smoothedEyeY += (eye.y - smoothedEyeY) * smoothing(frameMs, halfLifeMs);
-        smoothedEyeY = Mth.clamp(smoothedEyeY, eye.y - MAX_VERTICAL_LAG, eye.y + MAX_VERTICAL_LAG);
+        smoothedEyeY = Math.clamp(smoothedEyeY, eye.y - MAX_VERTICAL_LAG, eye.y + MAX_VERTICAL_LAG);
 
         // Don't hang the camera from inside a floor or ceiling (e.g. right after dropping through a gap)
         double dy = smoothedEyeY - eye.y;

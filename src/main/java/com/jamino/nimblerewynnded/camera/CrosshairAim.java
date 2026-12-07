@@ -3,6 +3,7 @@ package com.jamino.nimblerewynnded.camera;
 import com.jamino.nimblerewynnded.NimbleRewynnded;
 import com.jamino.nimblerewynnded.mixin.KeyMappingAccessor;
 import com.jamino.nimblerewynnded.mixin.LocalPlayerAccessor;
+import com.jamino.nimblerewynnded.mixin.MinecraftAccessor;
 import io.github.leawind.perspectiveapi.api.PerspectiveMath;
 import io.github.leawind.perspectiveapi.api.PerspectiveState;
 import net.minecraft.client.KeyMapping;
@@ -10,7 +11,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.ServerboundMovePlayerPacket;
-import net.minecraft.network.protocol.game.ServerboundSwingPacket;
+import net.minecraft.network.protocol.game.ServerboundPunchPacket;
 import net.minecraft.network.protocol.game.ServerboundUseItemPacket;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.projectile.ProjectileUtil;
@@ -169,12 +170,12 @@ public final class CrosshairAim {
 
         if (!aimAndSendRotation(player, camera)) return;
         // Recompute what the player is looking at, so this tick's click targets the new direction
-        minecraft.gameRenderer.pick(1.0f);
+        ((MinecraftAccessor) minecraft).invokePick(1.0f);
     }
 
     /**
      * Called for every packet the client sends to the server. Click packets that don't come from the
-     * attack/use keys, such as Wynntils' spell macros (which send swing and use-item packets directly,
+     * attack/use keys, such as Wynntils' spell macros (which send punch and use-item packets directly,
      * from their own thread), turn the player to face the crosshair first, so macro-cast spells also
      * go where the camera aims.
      *
@@ -182,7 +183,7 @@ public final class CrosshairAim {
      *     rebuilt with the new one; any other packet is returned unchanged
      */
     public static Packet<?> beforePacketSent(Packet<?> packet) {
-        if (!(packet instanceof ServerboundSwingPacket) && !(packet instanceof ServerboundUseItemPacket)) {
+        if (!(packet instanceof ServerboundPunchPacket) && !(packet instanceof ServerboundUseItemPacket)) {
             return packet;
         }
         Minecraft minecraft = Minecraft.getInstance();
@@ -210,8 +211,8 @@ public final class CrosshairAim {
         }
 
         if (packet instanceof ServerboundUseItemPacket use
-                && (use.getYRot() != aimYaw || use.getXRot() != aimPitch)) {
-            return new ServerboundUseItemPacket(use.getHand(), use.getSequence(), aimYaw, aimPitch);
+                && (use.yRot() != aimYaw || use.xRot() != aimPitch)) {
+            return new ServerboundUseItemPacket(use.hand(), use.sequence(), aimYaw, aimPitch);
         }
         return packet;
     }
@@ -280,7 +281,7 @@ public final class CrosshairAim {
         Vec3 dir = target.subtract(eye);
         if (dir.lengthSqr() < 1.0e-6) return null;
         float yRot = (float) Math.toDegrees(Math.atan2(-dir.x, dir.z));
-        float xRot = Mth.clamp((float) -Math.toDegrees(Math.atan2(dir.y, dir.horizontalDistance())), -90f, 90f);
+        float xRot = Math.clamp((float) -Math.toDegrees(Math.atan2(dir.y, dir.horizontalDistance())), -90f, 90f);
         return new Vec2(yRot, xRot);
     }
 

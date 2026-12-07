@@ -8,3 +8,8 @@ pluginManagement {
 		gradlePluginPortal()
 	}
 }
+
+plugins {
+	// Lets Gradle download the Java 25 it needs to run Loom (see gradle/gradle-daemon-jvm.properties).
+	id 'org.gradle.toolchains.foojay-resolver-convention' version '1.0.0'
+}
